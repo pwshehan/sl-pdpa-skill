@@ -1,0 +1,11 @@
+{
+  "name": "sl-pdpa-skill",
+  "owner": { "name": "sl-pdpa-skill contributors" },
+  "plugins": [
+    {
+      "name": "sl-pdpa",
+      "source": "./",
+      "description": "Sri Lanka PDPA compliance audit, remediation and documentation skills."
+    }
+  ]
+}

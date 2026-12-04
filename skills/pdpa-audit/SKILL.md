@@ -1,0 +1,47 @@
+---
+name: pdpa-audit
+description: Audit a software project for compliance with Sri Lanka's Personal Data Protection Act No. 9 of 2022 (as amended by Act No. 22 of 2025). Use when the user asks to check, audit, review or assess PDPA, Sri Lanka data protection, privacy compliance, personal data handling, consent, data subject rights, or cross-border transfer in a codebase. Produces a PDPA-AUDIT-REPORT.md with findings mapped to Act sections.
+---
+
+# Sri Lanka PDPA audit
+
+Plugin root: `${CLAUDE_PLUGIN_ROOT}` (if unset, use the repository root that contains this `skills/` folder). Legal reference: `references/pdpa-requirements.md`; checklist: `references/checklist.md`; 2025 changes: `references/amendment-2025-changes.md`.
+
+This is an engineering aid, not legal advice. Never state that a project "is compliant". Say what was found, what could not be verified from code, and that commencement dates and Authority rules must be confirmed (see `references/sources.md`).
+
+## Workflow
+
+1. **Triage (s.2).** Ask the user, in one message, only what you cannot infer from the repo: (a) does the product serve people in Sri Lanka or run from Sri Lanka; (b) controller, processor, or both; (c) special-category or children's (<16) data; (d) is it a Ministry or government department. If the answer to (a) is no and there is no other s.2 link, say the Act may not apply and stop after noting why.
+2. **Scan.** Run the deterministic scanner on the project root:
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/pdpa-audit/scripts/scan.py" <project-path> --format json
+   ```
+   Add `--exclude '<glob>'` for generated or vendored code; users can also add a `.pdpaignore` file. Do not scan secrets into the report: evidence for secrets is already redacted, keep it that way.
+3. **Judge the hits.** Findings are `likely` (probable issue) or `review` (signal only). Open the cited file and line for every `high` finding and for any `review` item you will include. Drop false positives and say why in one line. Absence findings (`(project-wide)`) mean the scanner found no matching signal; confirm by searching the code (different naming, external service, infrastructure repo) before reporting.
+4. **Manual checklist.** Walk `references/checklist.md` for items marked `code` or `doc`. Read models/migrations (what personal data, which fields are special-category), auth and access control, signup/consent flows, account deletion and export, background jobs (retention), logging config, third-party SDKs and hosting regions, email/SMS sending. For `doc` items (DPO, DPMP, DPIA, processor contracts, breach rules) list them under "Cannot verify from code" with what evidence the user should produce.
+5. **Report.** Write `PDPA-AUDIT-REPORT.md` at the project root (offer a different path if one exists):
+
+   ```
+   # PDPA audit: <project>
+   Date, commit if available, scope, triage answers, scanner version.
+   ## Summary
+   Counts by severity; one paragraph of the main risks; area table (Lawfulness & consent, Security, Transparency, Rights, Governance, Cross-border, Marketing) with High/Med/Low counts.
+   ## Findings
+   For each: ID, Act section, severity, evidence (file:line), why it matters, recommended fix, effort (S/M/L).
+   ## Cannot verify from code
+   Checklist items needing documents or human confirmation.
+   ## Amended-law notes
+   Only items where the 2025 Amendment changes the answer (one-month DSR window, free requests, s.26 replacement, DPO may be third party).
+   ## Exposure
+   s.38: up to LKR 10 million per non-compliance with a directive, doubled on repeat, personal liability for directors; s.39 rewards an effective DPMP and self-reporting.
+   ## Next steps
+   Offer: run `pdpa-remediate` for fixes, `pdpa-docs` for notice/DPIA/RoPA/DSR documents.
+   ```
+6. Tell the user the report path and the top three issues. Do not modify project code in this skill.
+
+## Rules of thumb
+- Prefer fewer, well-evidenced findings over a long noisy list. Merge repeated hits of the same rule into one finding with several locations.
+- Severity: High = unlawful or insecure processing or a missing core right; Medium = weak control or likely gap; Low = hygiene.
+- Quote the Act section for every finding. Use the amended wording: one month (not 21 working days), no adequacy-list regime, no prior-consultation step.
+- Timelines the Act leaves to rules (breach notification timing, DPO scale thresholds, fees, cross-border instruments) must be reported as "set by Authority rules; confirm current position".
+- If the project is itself a library or has no personal data, say so and list the signals checked.

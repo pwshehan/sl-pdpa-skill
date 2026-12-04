@@ -1,0 +1,32 @@
+---
+name: pdpa-remediate
+description: Fix a software project so it complies with Sri Lanka's Personal Data Protection Act (PDPA) No. 9 of 2022 as amended in 2025. Use after a pdpa-audit, or when the user asks to make an app PDPA compliant, add consent management, data subject request handling (access, erasure, rectification), retention and purge, encryption, log redaction, cookie/tracker gating, marketing opt-out, or cross-border safeguards. Applies code changes one approved fix at a time.
+---
+
+# Sri Lanka PDPA remediation
+
+Plugin root: `${CLAUDE_PLUGIN_ROOT}`. Fix recipes: `references/patterns.md` in this skill's folder. Law: `${CLAUDE_PLUGIN_ROOT}/references/pdpa-requirements.md`. Not legal advice: flag anything needing counsel and do not invent legal conclusions.
+
+## Workflow
+
+1. **Get findings.** Read `PDPA-AUDIT-REPORT.md` if present and recent; otherwise run the `pdpa-audit` workflow first (scanner plus review). Confirm with the user which findings are in scope.
+2. **Plan.** Group fixes in this order and show the list before touching code:
+   1. Security and unlawful processing (secrets, weak hashing, TLS, PII in logs, pre-ticked consent, trackers before consent).
+   2. Consent and transparency (consent log, withdrawal, privacy notice links, Schedule V content).
+   3. Data subject rights (access, rectification, erasure, objection, automated-decision review, request tracking with the amended s.17 clock).
+   4. Retention and minimisation (purge jobs, drop unneeded fields).
+   5. Cross-border and processors (transfer register, config for hosting region, processor list).
+   6. Marketing (s.27 opt-out, sender identity).
+   For each item give: finding ID, files to change, approach from `patterns.md`, risk (migration, breaking API), and whether it needs a product or legal decision.
+3. **Ask for approval** of the plan, then implement **one fix at a time**: make the change, add or update tests, run the project's test suite, show a short diff summary, and pause for a go-ahead before the next fix when the change touches schemas, auth, or deletes data. Never batch destructive changes (data deletion, column drops, backfills) without explicit approval and a rollback note.
+4. **Respect the stack.** Detect the framework and ORM from the repo and follow its conventions; do not add heavy dependencies when the standard library or an existing dependency suffices. Use `patterns.md` as a design guide, not copy-paste.
+5. **Verify.** Re-run `scan.py` on the project and compare with the earlier report. Update or write a "Remediation log" section in `PDPA-AUDIT-REPORT.md`: fixed, partially fixed (and why), deferred (and who decides).
+6. **Hand off documents.** Suggest `pdpa-docs` for the privacy notice, DSR procedure, RoPA/DPMP, DPIA, and processor checklists that code alone cannot satisfy.
+
+## Guardrails
+- Placeholders over fabrication: for company name, DPO contact, retention periods, lawful basis, use clearly marked `TODO(PDPA)` values and list them for the user.
+- Do not choose retention periods, lawful bases, or special-category conditions for the user; propose options with the trade-off and ask.
+- Encryption/consent/erasure changes must not silently drop data. Prefer additive migrations with a reversible path.
+- Do not commit, push, or deploy. Leave changes in the working tree unless the user asks otherwise.
+- Never weaken an existing security control to make a fix easier.
+- Keep secrets out of output; if a secret was committed, tell the user it must be rotated, and that removing it from code does not remove it from git history.

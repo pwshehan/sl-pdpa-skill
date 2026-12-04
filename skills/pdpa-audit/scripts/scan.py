@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Static scanner for Sri Lanka PDPA (Act No. 9 of 2022, as amended by Act No. 22 of 2025).
+
+Dependency-free (Python 3.8+). Finds code-level signals; it cannot prove compliance.
+Findings are tagged "likely" (probable problem) or "review" (needs a human or Claude to judge).
+
+Usage:
+  scan.py PATH [--format json|md] [--exclude GLOB ...] [--fail-on high|medium|none] [--output FILE]
+"""
+import argparse
+import fnmatch
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKIP_DIRS = {".git", "node_modules", "venv", ".venv", "env", "dist", "build", "__pycache__",
+             "vendor", "target", ".next", ".nuxt", "coverage", ".idea", ".gradle", "Pods",
+             ".terraform", "site-packages", ".tox"}
+TEXT_EXT = {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".java", ".kt", ".kts", ".go",
+            ".rb", ".php", ".cs", ".swift", ".m", ".dart", ".rs", ".scala", ".sql", ".prisma",
+            ".graphql", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".conf", ".env",
+            ".html", ".htm", ".vue", ".svelte", ".tf", ".xml", ".gradle", ".properties", ".sh",
+            ".md", ".txt", ".rst", ".erb", ".twig", ".blade", ".cshtml", ".razor"}
+DOC_EXT = {".md", ".txt", ".rst"}
+SKIP_FILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock",
+              "composer.lock", "Gemfile.lock", "Cargo.lock", "go.sum", "rules.json"}
+MAX_BYTES = 1_000_000
+SEV_ORDER = {"high": 0, "medium": 1, "low": 2}
+MAX_PER_RULE_TOTAL = 40
+
+
+def load_rules(path=None):
+    with open(path or os.path.join(HERE, "rules.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def load_ignore(root):
+    patterns = []
+    p = os.path.join(root, ".pdpaignore")
+    if os.path.isfile(p):
+        with open(p, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    patterns.append(line)
+    return patterns
+
+
+def ignored(rel, patterns):
+    rel = rel.replace(os.sep, "/")
+    return any(fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(os.path.basename(rel), pat)
+               or rel.startswith(pat.rstrip("/") + "/") for pat in patterns)
+
+
+def iter_files(root, patterns):
+    if os.path.isfile(root):
+        yield root, os.path.basename(root)
+        return
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for name in sorted(filenames):
+            full = os.path.join(dirpath, name)
+            rel = os.path.relpath(full, root)
+            if name in SKIP_FILES or ignored(rel, patterns):
+                continue
+            ext = os.path.splitext(name)[1].lower()
+            if ext not in TEXT_EXT and not name.startswith(".env"):
+                continue
+            try:
+                if os.path.getsize(full) > MAX_BYTES:
+                    continue
+            except OSError:
+                continue
+            yield full, rel
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8", errors="strict") as fh:
+            return fh.read()
+    except (UnicodeDecodeError, OSError):
+        return None
+
+
+def redact(line, rule_pattern):
+    line = re.sub(r"(['\"])[^'\"]{4,}(['\"])", r"\1****\2", line)
+    return re.sub(r"AKIA[0-9A-Z]{16}", "AKIA****", line)
+
+
+def scan(root, rules, extra_excludes=()):
+    patterns = load_ignore(root if os.path.isdir(root) else os.path.dirname(root)) + list(extra_excludes)
+    compiled = []
+    for r in rules["line_rules"]:
+        compiled.append((r, re.compile(r["pattern"], re.I),
+                         re.compile(r["ignore_if"], re.I) if r.get("ignore_if") else None))
+
+    findings, groups_seen, files_scanned = [], set(), 0
+    per_rule_total, truncated = {}, {}
+    corpus = []  # (rel, text) for absence checks
+
+    for full, rel in iter_files(root, patterns):
+        text = read_text(full)
+        if text is None:
+            continue
+        files_scanned += 1
+        corpus.append((rel, text))
+        ext = os.path.splitext(full)[1].lower()
+        is_doc = ext in DOC_EXT
+        per_file = {}
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if len(line) > 600:
+                continue
+            for rule, rx, ign in compiled:
+                if is_doc and not rule.get("include_docs"):
+                    continue
+                if not rx.search(line):
+                    continue
+                if ign and ign.search(line):
+                    continue
+                rid = rule["id"]
+                if rule.get("group"):
+                    groups_seen.add(rule["group"])
+                if per_file.get(rid, 0) >= rule.get("max_per_file", 5):
+                    truncated[rid] = truncated.get(rid, 0) + 1
+                    continue
+                if per_rule_total.get(rid, 0) >= MAX_PER_RULE_TOTAL:
+                    truncated[rid] = truncated.get(rid, 0) + 1
+                    continue
+                per_file[rid] = per_file.get(rid, 0) + 1
+                per_rule_total[rid] = per_rule_total.get(rid, 0) + 1
+                ev = line.strip()
+                if rule.get("redact"):
+                    ev = redact(ev, rule["pattern"])
+                findings.append({
+                    "id": rid, "checklist": rule["checklist"], "section": rule["section"],
+                    "severity": rule["severity"], "confidence": rule["confidence"],
+                    "title": rule["title"], "file": rel.replace(os.sep, "/"), "line": lineno,
+                    "evidence": ev[:180], "advice": rule["advice"]})
+
+    # Absence rules: only meaningful when personal data (or the named signal) is present.
+    for rule in rules["absence_rules"]:
+        req = rule.get("requires")
+        if req and req not in groups_seen:
+            continue
+        sig = rule.get("requires_signal")
+        if sig:
+            srx = re.compile(sig, re.I)
+            if not any(srx.search(t) for _, t in corpus):
+                continue
+        prx = re.compile(rule["present"], re.I)
+        if any(prx.search(t) for _, t in corpus):
+            continue
+        findings.append({
+            "id": rule["id"], "checklist": rule["checklist"], "section": rule["section"],
+            "severity": rule["severity"], "confidence": rule["confidence"],
+            "title": rule["title"], "file": "(project-wide)", "line": 0,
+            "evidence": "Searched %d files; no matching signal found." % files_scanned,
+            "advice": rule["advice"]})
+
+    findings.sort(key=lambda f: (SEV_ORDER[f["severity"]], f["confidence"] != "likely", f["id"], f["file"], f["line"]))
+    summary = {"files_scanned": files_scanned, "signals": sorted(groups_seen),
+               "total": len(findings), "truncated": truncated}
+    for sev in SEV_ORDER:
+        for conf in ("likely", "review"):
+            summary["%s_%s" % (sev, conf)] = sum(1 for f in findings if f["severity"] == sev and f["confidence"] == conf)
+    return {"tool": "sl-pdpa scan", "rules_version": rules.get("version"),
+            "target": os.path.abspath(root), "summary": summary, "findings": findings}
+
+
+def to_markdown(result):
+    s = result["summary"]
+    out = ["# PDPA scan results", "",
+           "Target: `%s`  " % result["target"],
+           "Files scanned: %d. Personal-data signals: %s." % (
+               s["files_scanned"], ", ".join(s["signals"]) or "none detected (verify manually)"), "",
+           "> Static signals only. 'likely' = probable problem; 'review' = needs judgement. "
+           "Not legal advice; see references/sources.md.", "",
+           "| Severity | Likely | Review |", "|---|---|---|"]
+    for sev in SEV_ORDER:
+        out.append("| %s | %d | %d |" % (sev, s[sev + "_likely"], s[sev + "_review"]))
+    out += ["", "## Findings", "",
+            "| ID | Section | Sev | Conf | Location | Evidence |", "|---|---|---|---|---|---|"]
+    for f in result["findings"]:
+        loc = f["file"] if f["line"] == 0 else "%s:%d" % (f["file"], f["line"])
+        ev = f["evidence"].replace("|", "\\|").replace("`", "'")
+        out.append("| %s | %s | %s | %s | `%s` | %s |" % (f["id"], f["section"], f["severity"], f["confidence"], loc, ev))
+    seen, adv = set(), []
+    for f in result["findings"]:
+        if f["id"] not in seen:
+            seen.add(f["id"])
+            adv.append("- **%s** (%s, %s): %s" % (f["id"], f["checklist"], f["title"], f["advice"]))
+    out += ["", "## Advice by rule", ""] + adv
+    if s["truncated"]:
+        out += ["", "Truncated extra hits: " + ", ".join("%s +%d" % kv for kv in sorted(s["truncated"].items()))]
+    return "\n".join(out) + "\n"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("path")
+    ap.add_argument("--format", choices=["json", "md"], default="json")
+    ap.add_argument("--exclude", action="append", default=[], help="glob to skip (repeatable)")
+    ap.add_argument("--rules", help="alternate rules.json")
+    ap.add_argument("--fail-on", choices=["high", "medium", "none"], default="none",
+                    help="exit 1 if a 'likely' finding of at least this severity exists")
+    ap.add_argument("--output", help="write to file instead of stdout")
+    args = ap.parse_args(argv)
+    if not os.path.exists(args.path):
+        print("path not found: %s" % args.path, file=sys.stderr)
+        return 2
+    result = scan(args.path, load_rules(args.rules), args.exclude)
+    text = json.dumps(result, indent=2) if args.format == "json" else to_markdown(result)
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    else:
+        sys.stdout.write(text)
+    if args.fail_on != "none":
+        limit = SEV_ORDER[args.fail_on]
+        if any(f["confidence"] == "likely" and SEV_ORDER[f["severity"]] <= limit for f in result["findings"]):
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
