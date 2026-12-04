@@ -22,7 +22,7 @@
       "confidence": "review",
       "max_per_file": 5,
       "title": "Special-category data field",
-      "pattern": "\\b(religion|ethnic(ity)?|race|political_?(opinion|party|affiliation)|sexual_?orientation|sex_?life|medical_?\\w*|health_?\\w*|diagnos\\w+|disease|blood_?(type|group)|genetic\\w*|dna|biometric\\w*|fingerprint\\w*|face_?(id|template|embedding)|iris_?\\w*|criminal\\w*|convict\\w*|disabilit\\w+)\\b",
+      "pattern": "\\b(religion|ethnic(ity)?|race|political_?(opinion|party|affiliation)|sexual_?orientation|sex_?life|medical_?\\w*|health_?(?!check)\\w*|diagnos\\w+|disease|blood_?(type|group)|genetic\\w*|dna|biometric\\w*|fingerprint\\w*|face_?(id|template|embedding)|iris_?\\w*|criminal\\w*|convict\\w*|disabilit\\w+)\\b",
       "advice": "Special categories need a Schedule II condition (usually explicit consent) and stronger safeguards. Record the condition and consider a DPIA (s.24)."
     },
     {
@@ -93,7 +93,8 @@
       "title": "Hardcoded secret or credential",
       "pattern": "(api[_-]?key|secret|token|passw(or)?d|private[_-]?key|access[_-]?key|client[_-]?secret)\\w*\\s*[:=]\\s*['\"][A-Za-z0-9_\\-/+=.!@#$%^&*]{8,}['\"]|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----",
       "ignore_if": "(os\\.environ|getenv|process\\.env|env\\(|example|changeme|your[_-]|placeholder|xxxx|<[a-z_ -]+>|\\$\\{|test|dummy|sample)",
-      "advice": "Move secrets to a secret manager or environment variables and rotate the exposed value (s.10)."
+      "advice": "Move secrets to a secret manager or environment variables and rotate the exposed value (s.10).",
+      "skip_path": "(^|/)(tests?|__tests__|spec|fixtures?|mocks?|e2e|scripts?)/|\\.(test|spec)\\.[a-z]+$"
     },
     {
       "id": "SEC-05",
@@ -126,7 +127,8 @@
       "max_per_file": 5,
       "title": "Credential, token or card data in a log statement",
       "pattern": "(log(ger|ging)?\\.(debug|info|warn|warning|error|critical|exception|trace)|console\\.(log|info|warn|error|debug)|\\bprint\\(|println|System\\.out\\.print|\\bLog\\.[dievw]\\(|fmt\\.Print).{0,120}\\b(passw(or)?d|passwd|token|secret|card_?number|cvv|cvc|authorization)\\b",
-      "advice": "Never log credentials, tokens or card data. Redact before logging (s.10)."
+      "advice": "Never log credentials, tokens or card data. Redact before logging (s.10).",
+      "strip_strings": true
     },
     {
       "id": "LOG-02",
@@ -137,7 +139,8 @@
       "max_per_file": 5,
       "title": "Personal data in a log statement",
       "pattern": "(log(ger|ging)?\\.(debug|info|warn|warning|error|critical|exception|trace)|console\\.(log|info|warn|error|debug)|\\bprint\\(|println|System\\.out\\.print|\\bLog\\.[dievw]\\(|fmt\\.Print).{0,120}\\b(e_?mail|phone|nic|passport|dob|address|ssn|national_?id|full_?name|ip_?address)\\b",
-      "advice": "Log opaque IDs, not personal data. Apply a log-redaction filter and retention limit to logs (ss.9-10)."
+      "advice": "Log opaque IDs, not personal data. Apply a log-redaction filter and retention limit to logs (ss.9-10).",
+      "strip_strings": true
     },
     {
       "id": "URL-01",
@@ -217,7 +220,8 @@
       "max_per_file": 3,
       "title": "Profiling / monitoring indicator (DPIA trigger)",
       "pattern": "\\bprofiling\\b|behaviou?ral_?(track|analytic|target)\\w*|fingerprintjs|session_?replay|\\bcctv\\b|face_?recogni\\w*|location_?track\\w*|geo_?track\\w*|ad_?targeting|retarget\\w*|keystroke|screen_?recording",
-      "advice": "Systematic and extensive profiling or monitoring requires a DPIA before processing (s.24) with DPO input."
+      "advice": "Systematic and extensive profiling or monitoring requires a DPIA before processing (s.24) with DPO input.",
+      "skip_comments": true
     }
   ],
   "absence_rules": [

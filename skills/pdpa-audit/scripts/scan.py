@@ -94,7 +94,8 @@ def scan(root, rules, extra_excludes=()):
     compiled = []
     for r in rules["line_rules"]:
         compiled.append((r, re.compile(r["pattern"], re.I),
-                         re.compile(r["ignore_if"], re.I) if r.get("ignore_if") else None))
+                         re.compile(r["ignore_if"], re.I) if r.get("ignore_if") else None,
+                         re.compile(r["skip_path"], re.I) if r.get("skip_path") else None))
 
     findings, groups_seen, files_scanned = [], set(), 0
     per_rule_total, truncated = {}, {}
@@ -112,10 +113,22 @@ def scan(root, rules, extra_excludes=()):
         for lineno, line in enumerate(text.splitlines(), 1):
             if len(line) > 600:
                 continue
-            for rule, rx, ign in compiled:
+            stripped = line.lstrip()
+            is_comment = stripped.startswith(("//", "#", "*", "/*", "<!--"))
+            blanked = None
+            for rule, rx, ign, skp in compiled:
                 if is_doc and not rule.get("include_docs"):
                     continue
-                if not rx.search(line):
+                if skp and skp.search(rel.replace(os.sep, "/")):
+                    continue
+                if rule.get("skip_comments") and is_comment:
+                    continue
+                subject = line
+                if rule.get("strip_strings"):
+                    if blanked is None:
+                        blanked = re.sub(r"(['\"`])(?:\\.|(?!\1).)*\1", '""', line)
+                    subject = blanked
+                if not rx.search(subject):
                     continue
                 if ign and ign.search(line):
                     continue

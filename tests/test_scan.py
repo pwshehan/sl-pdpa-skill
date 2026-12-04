@@ -59,6 +59,19 @@ class ScannerTests(unittest.TestCase):
         data = json.loads(p.stdout)
         self.assertGreater(data["summary"]["total"], 10)
 
+    def test_false_positive_guards(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "tests"))
+            with open(os.path.join(d, "tests", "a.test.js"), "w") as fh:
+                fh.write("const password = 'Sup3rS3cretPw!';\n")
+            with open(os.path.join(d, "b.js"), "w") as fh:
+                fh.write("console.log('token saved to file');\n// keystroke handler\nconst email = 1;\n")
+            res = scan.scan(d, RULES)
+            self.assertNotIn("SEC-04", ids(res))
+            self.assertNotIn("LOG-01", ids(res))
+            self.assertNotIn("PRF-01", ids(res))
+
     def test_markdown_output(self):
         res = scan.scan(os.path.join(ROOT, "examples", "vulnerable-app"), RULES)
         md = scan.to_markdown(res)
