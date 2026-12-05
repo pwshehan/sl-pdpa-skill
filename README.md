@@ -16,7 +16,7 @@ Shared references in [`references/`](references): requirements as amended, a 40-
 ## Install
 As a plugin (recommended), from inside Claude Code:
 ```
-/plugin marketplace add <your-github-user>/sl-pdpa-skill
+/plugin marketplace add pwshehan/sl-pdpa-skill
 /plugin install sl-pdpa@sl-pdpa-skill
 ```
 Local development:
