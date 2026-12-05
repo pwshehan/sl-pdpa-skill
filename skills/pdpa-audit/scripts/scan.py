@@ -17,7 +17,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {".git", "node_modules", "venv", ".venv", "env", "dist", "build", "__pycache__",
              "vendor", "target", ".next", ".nuxt", "coverage", ".idea", ".gradle", "Pods",
-             ".terraform", "site-packages", ".tox"}
+             ".terraform", "site-packages", ".tox", ".claude", ".cursor", ".vscode"}
 TEXT_EXT = {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".java", ".kt", ".kts", ".go",
             ".rb", ".php", ".cs", ".swift", ".m", ".dart", ".rs", ".scala", ".sql", ".prisma",
             ".graphql", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".conf", ".env",

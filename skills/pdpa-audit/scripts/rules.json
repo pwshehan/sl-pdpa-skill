@@ -22,7 +22,7 @@
       "confidence": "review",
       "max_per_file": 5,
       "title": "Special-category data field",
-      "pattern": "\\b(religion|ethnic(ity)?|race|political_?(opinion|party|affiliation)|sexual_?orientation|sex_?life|medical_?\\w*|health_?(?!check)\\w*|diagnos\\w+|disease|blood_?(type|group)|genetic\\w*|dna|biometric\\w*|fingerprint\\w*|face_?(id|template|embedding)|iris_?\\w*|criminal\\w*|convict\\w*|disabilit\\w+)\\b",
+      "pattern": "\\b(religion|ethnic(ity)?|race(?=[\"']?\\s*[:=?])|political_?(opinion|party|affiliation)|sexual_?orientation|sex_?life|medical_?\\w*|health_?(condition|record|data|info|history|issue|insurance|detail|note|problem|declaration)\\w*|diagnos\\w+|disease|blood_?(type|group)|genetic\\w*|dna|biometric\\w*|fingerprint\\w*|face_?(id|template|embedding)|iris_?\\w*|criminal\\w*|convict\\w*|disabilit\\w+)\\b",
       "advice": "Special categories need a Schedule II condition (usually explicit consent) and stronger safeguards. Record the condition and consider a DPIA (s.24)."
     },
     {
