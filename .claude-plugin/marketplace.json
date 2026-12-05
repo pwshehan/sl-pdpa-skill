@@ -1,11 +1,19 @@
 {
   "name": "sl-pdpa-skill",
-  "owner": { "name": "sl-pdpa-skill contributors" },
+  "description": "Claude Code skills to audit, fix and document compliance with Sri Lanka's Personal Data Protection Act No. 9 of 2022 (as amended 2025).",
+  "owner": {
+    "name": "pwshehan",
+    "url": "https://github.com/pwshehan"
+  },
   "plugins": [
     {
       "name": "sl-pdpa",
       "source": "./",
-      "description": "Sri Lanka PDPA compliance audit, remediation and documentation skills."
+      "description": "Sri Lanka PDPA compliance audit, remediation and documentation skills.",
+      "author": {
+        "name": "pwshehan",
+        "url": "https://github.com/pwshehan"
+      }
     }
   ]
 }
