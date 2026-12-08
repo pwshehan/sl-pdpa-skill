@@ -91,7 +91,7 @@
       "redact": true,
       "max_per_file": 5,
       "title": "Hardcoded secret or credential",
-      "pattern": "(api[_-]?key|secret|token|passw(or)?d|private[_-]?key|access[_-]?key|client[_-]?secret)\\w*\\s*[:=]\\s*['\"][A-Za-z0-9_\\-/+=.!@#$%^&*]{8,}['\"]|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----",
+      "pattern": "(api[_-]?key|secret|token|passw(or)?d|private[_-]?key|access[_-]?key|client[_-]?secret)\\w*\\s*[:=]\\s*['\"][A-Za-z0-9_\\-/+=.!@#$%^&*]{8,}['\"]|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|\\bSG\\.[A-Za-z0-9_\\-]{12,}|\\bsk_live_[A-Za-z0-9]{10,}|\\bxox[abprs]-[A-Za-z0-9-]{10,}|\\bgh[pousr]_[A-Za-z0-9]{20,}|\\bAIza[0-9A-Za-z_\\-]{30,}",
       "ignore_if": "(os\\.environ|getenv|process\\.env|env\\(|example|changeme|your[_-]|placeholder|xxxx|<[a-z_ -]+>|\\$\\{|test|dummy|sample)",
       "advice": "Move secrets to a secret manager or environment variables and rotate the exposed value (s.10).",
       "skip_path": "(^|/)(tests?|__tests__|spec|fixtures?|mocks?|e2e|scripts?)/|\\.(test|spec)\\.[a-z]+$"

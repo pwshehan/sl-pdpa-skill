@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: draft-privacy-notice-and-dsr
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  docs/pdpa/ holds a privacy notice and a data subject request procedure drafted from the code facts (email, NIC, date of birth, religion, health notes, SendGrid, Google Tag Manager, Facebook pixel, us-east-1 hosting). Unknown facts such as the DPO and registered address are [TO CONFIRM], the one-month amended deadline is used, and nothing is invented.

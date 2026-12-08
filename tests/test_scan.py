@@ -163,6 +163,24 @@ class ScannerTests(unittest.TestCase):
                 fh.write("We use bcrypt and have an audit_log and a purge job.\n")
             self.assertEqual(scan.scan(d, RULES)["positive_signals"], [])
 
+    def test_vendor_token_formats_without_a_variable_name(self):
+        res = scan.scan(os.path.join(ROOT, "examples", "vulnerable-app"), RULES)
+        hits = [f for f in res["findings"] if f["id"] == "SEC-04" and f["file"] == "mailer.py"]
+        self.assertTrue(hits)
+        self.assertNotIn("livekeyvalue12345", json.dumps(hits))
+
+    def test_eval_cases_are_complete(self):
+        base = os.path.join(ROOT, "skills")
+        for skill in os.listdir(base):
+            ev = os.path.join(base, skill, "evals")
+            if not os.path.isdir(ev):
+                continue
+            for case in os.listdir(ev):
+                d = os.path.join(ev, case)
+                for f in ("prompt.md", "case.yaml"):
+                    self.assertTrue(os.path.isfile(os.path.join(d, f)), d + "/" + f)
+                self.assertTrue(os.listdir(os.path.join(d, "graders")), d)
+
     def test_markdown_output(self):
         res = scan.scan(os.path.join(ROOT, "examples", "vulnerable-app"), RULES)
         md = scan.to_markdown(res)

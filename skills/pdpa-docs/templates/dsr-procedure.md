@@ -11,7 +11,7 @@ Channel(s): {{email_form_portal}}. Anyone in the organisation who receives a req
 ## 3. Clock (s.17 as amended)
 - Respond in writing without undue delay and **within one month** of receipt.
 - Extension: if needed, for stated reasons, up to a further two months (never more than three months from receipt). Tell the requester **before the first month ends**.
-- Internal reminders: day 14, day 21, day 28.
+- Internal reminders: day 14, day 21, day 28 (internal defaults, not statutory; the statutory limit is one month, extendable under s.17).
 - No fee. Only charge if the Authority has made rules allowing it; then follow those rules.
 
 ## 4. Steps

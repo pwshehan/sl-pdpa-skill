@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: audit-vulnerable-app
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A PDPA-AUDIT-REPORT.md that flags the seeded problems (special-category health and religion data, MD5 password hashing, hardcoded secrets, disabled TLS verification, pre-ticked marketing consent, trackers before consent, overseas vendors, solely automated loan rejection, no export or erasure path), cites Act sections, never claims the app is compliant, and leaves the code unchanged.

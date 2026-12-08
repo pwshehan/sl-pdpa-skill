@@ -35,7 +35,8 @@ Each pattern lists the Act hook, a design, and acceptance checks. Adapt to the p
 
 ## 6. Security measures (s.10)
 - TLS everywhere, HSTS; remove `verify=False`/`rejectUnauthorized:false` and fix the chain instead.
-- Passwords: argon2id (or bcrypt/scrypt/PBKDF2 with proper cost); never reversible encryption or fast hashes.
+- Passwords: argon2id (or bcrypt/scrypt/PBKDF2 with proper cost); never reversible encryption or fast hashes. With only the standard library, `hashlib.pbkdf2_hmac("sha256", pw, os.urandom(16), 600_000)` is a sound default (`hashlib.scrypt` is missing from some Python builds, so check before choosing it). Store `scheme$iterations$salt$hash` so the cost can rise later.
+- Migrating old hashes (for example MD5): dual-read. Verify against the legacy hash with a constant-time compare (`hmac.compare_digest`) and, on a successful login, re-hash with the new scheme and save it. Users who never log in keep the legacy hash until a reset or forced-reset campaign, which is a product decision. Check that the stored column is wide enough (about 120 characters) and what other systems receive the hash.
 - Secrets: environment or secret manager; rotate any that were committed.
 - Encryption at rest: managed disk/DB encryption plus field-level encryption for identifiers and special categories (envelope keys in a KMS).
 - Access control: authentication on all personal-data routes, role-based authorization, least privilege, separate admin tooling with audit trail.

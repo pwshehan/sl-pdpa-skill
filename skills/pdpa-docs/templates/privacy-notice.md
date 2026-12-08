@@ -9,7 +9,7 @@ Controller: {{controller_legal_name}}, {{address}}. Contact: {{privacy_email}}, 
 Representative (if applicable): {{representative_or_none}}.
 
 ## 2. Data Protection Officer (Sch. V(b))
-{{dpo_name_or_role}}, {{dpo_email}}. [TO CONFIRM: DPO appointed? If not required, say "not applicable" and name the privacy contact.]
+{{dpo_name_or_role}}, {{dpo_email}}. [TO CONFIRM: DPO appointed? If not required or not yet appointed, say so and name an interim privacy contact: {{privacy_contact_name_or_role}}, {{privacy_email}}.]
 
 ## 3. What we collect, why, and our legal basis (Sch. V(c), (e))
 | Purpose | Categories of personal data | Legal basis (Sch. I / II) |
@@ -56,4 +56,5 @@ You may complain or appeal to the Data Protection Authority of Sri Lanka: {{auth
 We tell you about material changes before they apply. Previous versions: {{archive_link}}.
 
 ---
-Open questions for the author: {{list}}
+## Open questions for the author (internal: delete this whole section before publishing)
+{{list}}

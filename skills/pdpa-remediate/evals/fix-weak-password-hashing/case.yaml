@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: fix-weak-password-hashing
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A short plan is shown before any edit, then only the password hashing in app.py is replaced with a salted, slow hash from the standard library or an existing dependency, with a migration path so existing MD5 users can still log in. No other files change, nothing is committed, and the plain password is not left in logs.
