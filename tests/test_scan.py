@@ -156,6 +156,13 @@ class ScannerTests(unittest.TestCase):
             self.assertEqual(res["summary"]["files_scanned"], 1)
             self.assertNotIn("PDPA-AUDIT-REPORT.md", res["summary"]["governance_files"])
 
+    def test_docs_do_not_count_as_controls(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "README.md"), "w") as fh:
+                fh.write("We use bcrypt and have an audit_log and a purge job.\n")
+            self.assertEqual(scan.scan(d, RULES)["positive_signals"], [])
+
     def test_markdown_output(self):
         res = scan.scan(os.path.join(ROOT, "examples", "vulnerable-app"), RULES)
         md = scan.to_markdown(res)

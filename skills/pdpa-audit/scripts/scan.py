@@ -210,6 +210,8 @@ def scan(root, rules, extra_excludes=()):
         prx = re.compile(rule["pattern"], re.I)
         nfiles, first = 0, None
         for rel, text in corpus:
+            if os.path.splitext(rel)[1].lower() in DOC_EXT:
+                continue  # documentation is not evidence of a control
             m = prx.search(text)
             if m:
                 nfiles += 1
