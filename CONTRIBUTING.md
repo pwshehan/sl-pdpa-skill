@@ -7,3 +7,4 @@ Contributions that improve accuracy are welcome.
 - **Tests:** `python3 -m unittest tests/test_scan.py` must pass. Python 3.8+, standard library only.
 - **Skills:** keep `SKILL.md` files short; put detail in `references/`. Never have a skill claim a project is "compliant".
 - **Privacy:** do not commit real personal data, secrets, or client code in examples.
+- **Report renderer:** `render_report.py` must stay standard-library only, escape every field, and never overwrite without `--force`. Update `references/findings-schema.md` if the shape changes.

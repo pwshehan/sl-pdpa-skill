@@ -1,0 +1,132 @@
+{
+  "project": "Vulnerable App (fictional example)",
+  "date": "2026-12-08",
+  "scope": "examples/vulnerable-app",
+  "role": "controller",
+  "summary": "Seeded demo project: personal and health data are handled with weak security, no consent record and no data subject rights.",
+  "findings": [
+    {
+      "id": "F1",
+      "area": "Lawfulness and consent",
+      "section": "Sch. II, Sch. III",
+      "status": "fail",
+      "severity": "high",
+      "title": "Health data collected without explicit consent",
+      "why": "The user model stores health fields and signup has a pre-ticked marketing box; no consent is recorded.",
+      "evidence": [
+        "models.py",
+        "templates/signup.html"
+      ],
+      "fix": [
+        "Capture explicit consent per purpose with a versioned record",
+        "Remove the pre-ticked box"
+      ],
+      "law": "Special categories need a Schedule II condition; consent must be demonstrable (Sch. III).",
+      "effort": "M"
+    },
+    {
+      "id": "F2",
+      "area": "Security",
+      "section": "s.10",
+      "status": "fail",
+      "severity": "high",
+      "title": "Weak hashing, hardcoded secrets and TLS verification off",
+      "why": "Passwords use MD5, API keys are in config, and certificate checks are disabled.",
+      "evidence": [
+        "app.py",
+        "config.py"
+      ],
+      "fix": [
+        "Use argon2id or bcrypt",
+        "Move secrets to a secret manager",
+        "Enable certificate verification"
+      ],
+      "law": "Controllers must secure personal data with appropriate measures (s.10).",
+      "effort": "M"
+    },
+    {
+      "id": "F3",
+      "area": "Rights",
+      "section": "ss.13, 16, 17",
+      "status": "fail",
+      "severity": "high",
+      "title": "No export or erasure path",
+      "why": "There is no way for a person to get or delete their data, and no request tracking.",
+      "evidence": [
+        "(project-wide)"
+      ],
+      "fix": [
+        "Add export and erasure endpoints",
+        "Track requests against the one-month window"
+      ],
+      "law": "As amended, requests are answered within one month and are free.",
+      "effort": "L"
+    },
+    {
+      "id": "F4",
+      "area": "Cross-border",
+      "section": "s.26",
+      "status": "partial",
+      "severity": "medium",
+      "title": "Third-party services abroad not disclosed",
+      "why": "Analytics and email vendors outside Sri Lanka are used with no recorded mechanism.",
+      "evidence": [
+        "mailer.py",
+        "templates/signup.html"
+      ],
+      "fix": [
+        "Record a transfer mechanism per vendor",
+        "Disclose in the privacy notice"
+      ],
+      "law": "Section 26 as replaced in 2025 allows transfers only on listed conditions.",
+      "effort": "M"
+    },
+    {
+      "id": "F5",
+      "area": "Security",
+      "section": "s.10",
+      "status": "pass",
+      "severity": "low",
+      "title": "Access control checks present on admin routes",
+      "why": "Admin routes check roles before returning data.",
+      "evidence": [
+        "app.py"
+      ],
+      "fix": [],
+      "effort": ""
+    }
+  ],
+  "inventory": [
+    {
+      "data": "Name, email, phone",
+      "where": "models.py",
+      "category": "contact",
+      "purpose": "account",
+      "third_parties": "mail provider"
+    },
+    {
+      "data": "Health notes",
+      "where": "models.py",
+      "category": "special",
+      "purpose": "service",
+      "third_parties": "none"
+    }
+  ],
+  "cannot_verify": [
+    "DPO appointment",
+    "Processor contracts",
+    "Hosting region"
+  ],
+  "amended_notes": [
+    "One-month DSR window; requests are free",
+    "Section 26 replaced; no adequacy list"
+  ],
+  "next_steps": [
+    "Run pdpa-remediate for F1-F3",
+    "Run pdpa-docs for the notice and DSR procedure"
+  ],
+  "coverage": {
+    "files_scanned": 6,
+    "not_read": "infrastructure, contracts"
+  }
+}

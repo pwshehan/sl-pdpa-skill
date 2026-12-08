@@ -45,5 +45,9 @@ Method: **auto** = scanner rule exists (see `rules.json`); **code** = Claude rev
 | PDPA-MKT-01 | s.27 | Marketing messages sent only to consenting users | auto+code | H |
 | PDPA-MKT-02 | s.27(3)-(4) | Free opt-out in every message; sender identity and nature stated | auto+code | H |
 | PDPA-TRK-01 | s.5, Sch. III | Third-party trackers/pixels load only after consent | auto+code | H |
+| PDPA-IDS-01 | s.34 | Identity-management or e-verification service: confirm whether an Authority licence is required and held (categories set by advisory committee and regulations) | doc | M |
+| PDPA-INV-01 | s.5(d), Sch. IV | Data from criminal investigations or related security measures is processed only as the governing written law allows, with safeguards | doc | H |
+| PDPA-EXM-01 | s.40 | No exemption or restriction is assumed unless a specific law sets it out and it is necessary and proportionate | doc | M |
+| PDPA-REG-01 | ss.32-35 | Records, procedures and a named contact ready for Authority directives, inquiries and complaints | doc | M |
 
 Scoring guidance for the report: group by area (Lawfulness and consent, Security, Transparency, Rights, Governance, Cross-border, Marketing). Count High/Medium/Low findings, list "cannot verify from code" items separately, and never output a single "compliant" verdict.

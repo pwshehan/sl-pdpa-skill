@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "line_rules": [
     {
       "id": "PII-01",
@@ -10,7 +10,7 @@
       "confidence": "review",
       "max_per_file": 3,
       "title": "Personal data field",
-      "pattern": "\\b(national_?id|nic(_?no|_?number)?|passport(_?no|_?number)?|date_?of_?birth|birth_?date|dob|phone(_?number)?|mobile(_?no|_?number)?|e_?mail(_?address)?|home_?address|street_?address|full_?name|first_?name|last_?name|surname|ip_?address|geo_?location|latitude|longitude|device_?id|customer_?id)\\b",
+      "pattern": "\\b(national_?id|driving_?licen[cs]e|gender|nic(_?no|_?number)?|passport(_?no|_?number)?|date_?of_?birth|birth_?date|dob|phone(_?number)?|mobile(_?no|_?number)?|e_?mail(_?address)?|home_?address|street_?address|full_?name|first_?name|last_?name|surname|ip_?address|geo_?location|latitude|longitude|device_?id|customer_?id)\\b",
       "advice": "Confirm each personal-data field has a purpose, lawful basis and retention rule (ss.5-9). Remove fields you do not need."
     },
     {
@@ -22,7 +22,7 @@
       "confidence": "review",
       "max_per_file": 5,
       "title": "Special-category data field",
-      "pattern": "\\b(religion|ethnic(ity)?|race(?=[\"']?\\s*[:=?])|political_?(opinion|party|affiliation)|sexual_?orientation|sex_?life|medical_?\\w*|health_?(condition|record|data|info|history|issue|insurance|detail|note|problem|declaration)\\w*|diagnos\\w+|disease|blood_?(type|group)|genetic\\w*|dna|biometric\\w*|fingerprint\\w*|face_?(id|template|embedding)|iris_?\\w*|criminal\\w*|convict\\w*|disabilit\\w+)\\b",
+      "pattern": "\\b(religion|ethnic(ity)?|race(?=[\"']?\\s*[:=?])|political_?(opinion|party|affiliation)|sexual_?orientation|sex_?life|medical_?\\w*|health_?(condition|record|data|info|history|issue|insurance|detail|note|problem|declaration)\\w*|diagnos(is|es|tic\\w*)|disease|blood_?(type|group)|genetic\\w*|dna|biometric\\w*|fingerprint\\w*|face_?(id|template|embedding)|iris_?\\w*|criminal\\w*|convict\\w*|disabilit\\w+)\\b",
       "advice": "Special categories need a Schedule II condition (usually explicit consent) and stronger safeguards. Record the condition and consider a DPIA (s.24)."
     },
     {
@@ -222,6 +222,30 @@
       "pattern": "\\bprofiling\\b|behaviou?ral_?(track|analytic|target)\\w*|fingerprintjs|session_?replay|\\bcctv\\b|face_?recogni\\w*|location_?track\\w*|geo_?track\\w*|ad_?targeting|retarget\\w*|keystroke|screen_?recording",
       "advice": "Systematic and extensive profiling or monitoring requires a DPIA before processing (s.24) with DPO input.",
       "skip_comments": true
+    },
+    {
+      "id": "SEC-08",
+      "checklist": "PDPA-SEC-06",
+      "section": "s.10",
+      "severity": "high",
+      "confidence": "likely",
+      "max_per_file": 3,
+      "skip_path": "(^|/)(tests?|__tests__|spec|fixtures?|mocks?|e2e)/|\\.(test|spec)\\.[a-z]+$",
+      "title": "Database or storage rules open to everyone",
+      "pattern": "allow\\s+read\\s*,\\s*write\\s*:\\s*if\\s+true|\"\\.(read|write)\"\\s*:\\s*true|acl\\s*[:=]\\s*[\"']?public-read",
+      "advice": "Restrict reads and writes to authenticated, authorised users; public buckets and open database rules expose personal data (s.10)."
+    },
+    {
+      "id": "SEC-09",
+      "checklist": "PDPA-SEC-06",
+      "section": "s.10",
+      "severity": "medium",
+      "confidence": "review",
+      "max_per_file": 3,
+      "skip_path": "(^|/)(tests?|__tests__|spec|fixtures?|mocks?|e2e)/|\\.(test|spec)\\.[a-z]+$",
+      "title": "CORS allows any origin",
+      "pattern": "Access-Control-Allow-Origin['\"]?\\s*[:,]\\s*['\"]?\\*|origin\\s*:\\s*['\"]\\*['\"]",
+      "advice": "A wildcard origin on an API that serves personal data or uses cookies lets any site read responses. Allow only known origins (s.10)."
     }
   ],
   "absence_rules": [
@@ -234,7 +258,8 @@
       "requires": "pii",
       "title": "No privacy notice found",
       "present": "privacy[-_ ]?(policy|notice|statement)|privacypolicy",
-      "advice": "Add a privacy notice containing every Schedule V item and link it at each collection point."
+      "advice": "Add a privacy notice containing every Schedule V item and link it at each collection point.",
+      "gov_files": "privacy|terms"
     },
     {
       "id": "CON-01",
@@ -267,7 +292,8 @@
       "requires": "pii",
       "title": "No data access / export capability found",
       "present": "(export|download)_?(my_?)?(user_?|personal_?)?data|data_?export|subject_?access|\\bdsar?\\b|access_?request|data_?portability|/me/data|data_?subject_?request",
-      "advice": "Provide a way to give a data subject confirmation of processing plus their data and Schedule V information (s.13)."
+      "advice": "Provide a way to give a data subject confirmation of processing plus their data and Schedule V information (s.13).",
+      "gov_files": "dsr|data[-_ ]?subject|subject[-_ ]?request"
     },
     {
       "id": "RTS-03",
@@ -278,7 +304,8 @@
       "requires": "pii",
       "title": "No erasure / account deletion capability found",
       "present": "delete_?(my_?)?(account|user|profile)|deleteAccount|erase|erasure|anonymi[sz]e|right_?to_?be_?forgotten|account_?deletion|hard_?delete|soft_?delete",
-      "advice": "Implement erasure that reaches the database, caches, search indexes, logs/backups (by policy) and processors (s.16, s.22(1)(d))."
+      "advice": "Implement erasure that reaches the database, caches, search indexes, logs/backups (by policy) and processors (s.16, s.22(1)(d)).",
+      "gov_files": "dsr|data[-_ ]?subject|erasure"
     },
     {
       "id": "RTS-05",
@@ -289,7 +316,8 @@
       "requires": "pii",
       "title": "No data-subject-request tracking found",
       "present": "\\bdsrs?\\b|\\bdsar\\b|data_?subject_?request|privacy_?request|rights?_?request|request_?due|sla_?deadline",
-      "advice": "Track each request: received date, one-month deadline, extension notice (max three months total), outcome, refusal reasons, appeal notice. Requests are free of charge (s.17 as amended)."
+      "advice": "Track each request: received date, one-month deadline, extension notice (max three months total), outcome, refusal reasons, appeal notice. Requests are free of charge (s.17 as amended).",
+      "gov_files": "dsr|data[-_ ]?subject|subject[-_ ]?request"
     },
     {
       "id": "RET-01",
@@ -300,7 +328,8 @@
       "requires": "pii",
       "title": "No retention or purge mechanism found",
       "present": "retention|retain_?(for|days|period)|purge|\\bttl\\b|cleanup_?old|delete_?old|data_?lifecycle|anonymi[sz]e_?after|expire_?after|archive_?after",
-      "advice": "Define a retention period per data category and enforce it with a scheduled purge or anonymisation job (s.9)."
+      "advice": "Define a retention period per data category and enforce it with a scheduled purge or anonymisation job (s.9).",
+      "gov_files": "retention"
     },
     {
       "id": "SEC-07",
@@ -333,7 +362,8 @@
       "requires": "pii",
       "title": "No breach detection / incident response signals found",
       "present": "breach|incident_?response|security_?incident|data_?leak|siem|intrusion",
-      "advice": "Add breach detection and a response runbook that includes notifying the Authority per its rules (s.23)."
+      "advice": "Add breach detection and a response runbook that includes notifying the Authority per its rules (s.23).",
+      "gov_files": "breach|incident"
     },
     {
       "id": "TRK-02",
@@ -356,6 +386,74 @@
       "title": "Outbound marketing signals without an unsubscribe mechanism",
       "present": "unsubscribe|opt[-_ ]?out|list-unsubscribe|reply\\s+stop|stop\\s+to",
       "advice": "Marketing messages need Schedule III consent, free opt-out at collection and in every message, plus sender identity and the nature of the message (s.27)."
+    }
+  ],
+  "presence_rules": [
+    {
+      "id": "OK-HASH",
+      "area": "Security",
+      "title": "Strong password hashing",
+      "pattern": "bcrypt|argon2|scrypt|pbkdf2"
+    },
+    {
+      "id": "OK-ENC",
+      "area": "Security",
+      "title": "Encryption primitives or KMS in use",
+      "pattern": "createCipheriv|aes-?(gcm|256)|\\bkms\\b|fernet|libsodium|secretbox"
+    },
+    {
+      "id": "OK-AUTHZ",
+      "area": "Security",
+      "title": "Authorization / permission checks",
+      "pattern": "hasPermission|has_permission|\\bcan\\(|authorize\\(|rbac|@PreAuthorize|requireRole|require_role|isAdmin"
+    },
+    {
+      "id": "OK-RATE",
+      "area": "Security",
+      "title": "Rate limiting",
+      "pattern": "rate_?limit|throttle|express-rate-limit"
+    },
+    {
+      "id": "OK-AUDIT",
+      "area": "Security",
+      "title": "Audit / access logging",
+      "pattern": "audit_?log|AuditLog|access_?log|activity_?log"
+    },
+    {
+      "id": "OK-CONSENT",
+      "area": "Consent",
+      "title": "Consent record or preference storage",
+      "pattern": "consent_?(log|record|history|at|version)|consented_?at|accepted_?terms_?at|opt_?in_?(at|date)"
+    },
+    {
+      "id": "OK-OPTOUT",
+      "area": "Consent",
+      "title": "Opt-out / unsubscribe / withdrawal",
+      "pattern": "unsubscribe|opt[-_ ]?out|withdraw_?consent|revoke_?consent|notification_?preferences"
+    },
+    {
+      "id": "OK-RIGHTS",
+      "area": "Rights",
+      "title": "Export or erasure capability",
+      "pattern": "export_?(my_?)?(user_?)?data|data_?export|delete_?(my_?)?account|erase_?user|anonymi[sz]e|data_?subject_?request"
+    },
+    {
+      "id": "OK-RETENTION",
+      "area": "Retention",
+      "title": "Retention / purge job",
+      "pattern": "retention|purge|prune_?(old|expired)|expires_?at|\\bttl\\b"
+    },
+    {
+      "id": "OK-NOTICE",
+      "area": "Transparency",
+      "title": "Privacy notice reference",
+      "pattern": "privacy[-_ ]?(policy|notice)|/privacy"
+    },
+    {
+      "id": "OK-BREACH",
+      "area": "Governance",
+      "title": "Incident / breach handling reference",
+      "pattern": "incident[-_ ]?response|breach[-_ ]?(notif|response|plan)"
     }
   ]
 }

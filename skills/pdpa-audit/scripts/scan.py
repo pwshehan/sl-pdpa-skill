@@ -12,6 +12,7 @@ import fnmatch
 import json
 import os
 import re
+import stat
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +27,7 @@ TEXT_EXT = {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".java", ".kt",
 DOC_EXT = {".md", ".txt", ".rst"}
 SKIP_FILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock",
               "composer.lock", "Gemfile.lock", "Cargo.lock", "go.sum", "rules.json"}
+OWN_OUTPUT = ("PDPA-AUDIT-REPORT", "PDPA-FIX-PLAN")  # never audit our own reports
 MAX_BYTES = 1_000_000
 SEV_ORDER = {"high": 0, "medium": 1, "low": 2}
 MAX_PER_RULE_TOTAL = 40
@@ -54,7 +56,10 @@ def ignored(rel, patterns):
                or rel.startswith(pat.rstrip("/") + "/") for pat in patterns)
 
 
-def iter_files(root, patterns):
+GOV_NAME_RX = re.compile(r"(privacy|terms|dpia|ropa|breach|incident|gdpr|pdpa|data[-_ ]?(protection|subject)|retention|dsr|subject[-_ ]?request|erasure)", re.I)
+
+
+def iter_files(root, patterns, gov=None):
     if os.path.isfile(root):
         yield root, os.path.basename(root)
         return
@@ -63,15 +68,18 @@ def iter_files(root, patterns):
         for name in sorted(filenames):
             full = os.path.join(dirpath, name)
             rel = os.path.relpath(full, root)
-            if name in SKIP_FILES or ignored(rel, patterns):
+            if name in SKIP_FILES or name.startswith(OWN_OUTPUT) or ignored(rel, patterns):
                 continue
             ext = os.path.splitext(name)[1].lower()
+            if gov is not None and GOV_NAME_RX.search(name) and ext in (TEXT_EXT | {".pdf", ".docx", ".doc", ".odt", ".rtf"}):
+                gov.append(rel.replace(os.sep, "/"))
             if ext not in TEXT_EXT and not name.startswith(".env"):
                 continue
             try:
-                if os.path.getsize(full) > MAX_BYTES:
-                    continue
+                st = os.lstat(full)  # lstat: never follow symlinks out of the project
             except OSError:
+                continue
+            if not stat.S_ISREG(st.st_mode) or st.st_size > MAX_BYTES:
                 continue
             yield full, rel
 
@@ -82,6 +90,21 @@ def read_text(path):
             return fh.read()
     except (UnicodeDecodeError, OSError):
         return None
+
+
+EMAIL_RX = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+LONG_TOKEN_RX = re.compile(r"(?=[A-Za-z0-9_\-+/]*\d)(?=[A-Za-z0-9_\-+/]*[A-Za-z])[A-Za-z0-9_\-+/]{32,}=*")
+URL_CREDS_RX = re.compile(r"(://)[^/\s:@]+:[^/\s@]+@")
+
+
+def sanitize(line, env_file=False):
+    """Evidence is never allowed to carry personal data or secrets into a report."""
+    line = line.strip()
+    if env_file and "=" in line and not line.startswith("#"):
+        return line.split("=", 1)[0] + "=<redacted>"  # .env files: key names only
+    line = URL_CREDS_RX.sub(r"\1<redacted>@", line)
+    line = EMAIL_RX.sub("<email>", line)
+    return LONG_TOKEN_RX.sub("<redacted>", line)
 
 
 def redact(line, rule_pattern):
@@ -101,7 +124,8 @@ def scan(root, rules, extra_excludes=()):
     per_rule_total, truncated = {}, {}
     corpus = []  # (rel, text) for absence checks
 
-    for full, rel in iter_files(root, patterns):
+    gov_files = []
+    for full, rel in iter_files(root, patterns, gov_files):
         text = read_text(full)
         if text is None:
             continue
@@ -143,7 +167,7 @@ def scan(root, rules, extra_excludes=()):
                     continue
                 per_file[rid] = per_file.get(rid, 0) + 1
                 per_rule_total[rid] = per_rule_total.get(rid, 0) + 1
-                ev = line.strip()
+                ev = sanitize(line, os.path.basename(full).startswith(".env"))
                 if rule.get("redact"):
                     ev = redact(ev, rule["pattern"])
                 findings.append({
@@ -165,21 +189,46 @@ def scan(root, rules, extra_excludes=()):
         prx = re.compile(rule["present"], re.I)
         if any(prx.search(t) for _, t in corpus):
             continue
+        sev, title = rule["severity"], rule["title"]
+        ev = "Searched %d files; no matching signal found." % files_scanned
+        if rule.get("gov_files"):
+            grx = re.compile(rule["gov_files"], re.I)
+            hit = [g for g in gov_files if grx.search(os.path.basename(g))]
+            if hit:
+                sev = "low"
+                title += " (in code); a policy document exists"
+                ev = "No code signal, but found: %s. Confirm it is current and reachable." % ", ".join(hit[:3])
         findings.append({
             "id": rule["id"], "checklist": rule["checklist"], "section": rule["section"],
-            "severity": rule["severity"], "confidence": rule["confidence"],
-            "title": rule["title"], "file": "(project-wide)", "line": 0,
-            "evidence": "Searched %d files; no matching signal found." % files_scanned,
-            "advice": rule["advice"]})
+            "severity": sev, "confidence": rule["confidence"],
+            "title": title, "file": "(project-wide)", "line": 0,
+            "evidence": ev, "advice": rule["advice"]})
+
+    # Presence rules: credit controls that are in place (not proof they are effective).
+    positives = []
+    for rule in rules.get("presence_rules", []):
+        prx = re.compile(rule["pattern"], re.I)
+        nfiles, first = 0, None
+        for rel, text in corpus:
+            m = prx.search(text)
+            if m:
+                nfiles += 1
+                if first is None:
+                    first = "%s:%d" % (rel.replace(os.sep, "/"), text.count("\n", 0, m.start()) + 1)
+        if nfiles:
+            positives.append({"id": rule["id"], "area": rule["area"], "title": rule["title"],
+                              "files": nfiles, "example": first})
 
     findings.sort(key=lambda f: (SEV_ORDER[f["severity"]], f["confidence"] != "likely", f["id"], f["file"], f["line"]))
     summary = {"files_scanned": files_scanned, "signals": sorted(groups_seen),
-               "total": len(findings), "truncated": truncated}
+               "total": len(findings), "truncated": truncated,
+               "governance_files": gov_files[:30]}
     for sev in SEV_ORDER:
         for conf in ("likely", "review"):
             summary["%s_%s" % (sev, conf)] = sum(1 for f in findings if f["severity"] == sev and f["confidence"] == conf)
     return {"tool": "sl-pdpa scan", "rules_version": rules.get("version"),
-            "target": os.path.abspath(root), "summary": summary, "findings": findings}
+            "target": os.path.abspath(root), "summary": summary, "findings": findings,
+            "positive_signals": positives}
 
 
 def to_markdown(result):
@@ -199,6 +248,13 @@ def to_markdown(result):
         loc = f["file"] if f["line"] == 0 else "%s:%d" % (f["file"], f["line"])
         ev = f["evidence"].replace("|", "\\|").replace("`", "'")
         out.append("| %s | %s | %s | %s | `%s` | %s |" % (f["id"], f["section"], f["severity"], f["confidence"], loc, ev))
+    if result.get("positive_signals"):
+        out += ["", "## Controls found (signals, not proof they work)", "",
+                "| Area | Signal | Files | Example |", "|---|---|---|---|"]
+        for p in result["positive_signals"]:
+            out.append("| %s | %s | %d | `%s` |" % (p["area"], p["title"], p["files"], p["example"]))
+    if s.get("governance_files"):
+        out += ["", "Governance documents by filename: " + ", ".join("`%s`" % g for g in s["governance_files"])]
     seen, adv = set(), []
     for f in result["findings"]:
         if f["id"] not in seen:
