@@ -1,26 +1,84 @@
 <!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>PDPA audit: Vulnerable App (fictional example)</title><style>
-:root{color-scheme:light dark;--bg:#fff;--fg:#1c1c1e;--mut:#6b6b70;--line:#e3e3e8;--card:#f6f6f8;
---fail:#b3261e;--partial:#9a6700;--pass:#1a7f37;--rev:#3b5bdb}
-@media(prefers-color-scheme:dark){:root{--bg:#18181b;--fg:#ececf1;--mut:#a0a0a8;--line:#303036;--card:#222226;
---fail:#ff8a80;--partial:#e3b341;--pass:#56d364;--rev:#8da2ff}}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
-main{max-width:880px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:24px;margin:0}h2{font-size:18px;margin:28px 0 8px}h3{font-size:15px;color:var(--mut);margin:18px 0 6px}
-h4{margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
-.meta,.counts,footer{color:var(--mut);font-size:13px}
-.hero{display:flex;gap:20px;align-items:center;background:var(--card);border-radius:12px;padding:18px;margin-top:16px}
-.score{font-size:44px;font-weight:700;min-width:110px;text-align:center}
-.hero h2{margin:0 0 4px}.hero p{margin:4px 0}
-.row{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--bg)}
-.row summary{cursor:pointer;padding:10px 12px;list-style:none}.row summary::-webkit-details-marker{display:none}
-.row .body{padding:0 14px 12px}
-.pill,.sev{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-right:6px}
-.pill.fail{background:var(--fail);color:#fff}.pill.partial{background:var(--partial);color:#fff}
-.pill.pass{background:var(--pass);color:#fff}.pill.review{background:var(--rev);color:#fff}.pill.na{background:var(--mut);color:#fff}
-.sev{border:1px solid var(--line);color:var(--mut)}.sev.high{color:var(--fail)}
-.id{color:var(--mut);font-size:12px;margin-left:6px}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-footer{margin-top:32px;border-top:1px solid var(--line);padding-top:12px}
-@media print{.row{break-inside:avoid}.row .body{display:block}}
-</style></head><body><main><header><h1>PDPA audit: Vulnerable App (fictional example)</h1><p class=meta>Sri Lanka Personal Data Protection Act No. 9 of 2022, as amended by Act No. 22 of 2025 · 2026-12-08 · examples/vulnerable-app</p></header><section class=hero><div class=score>30%</div><div><h2>Not aligned yet</h2><p>Seeded demo project: personal and health data are handled with weak security, no consent record and no data subject rights.</p><p class=counts>3 fail · 1 partly meet · 1 meet</p></div></section><section><h2>Start here</h2><ol><li><b>Health data collected without explicit consent</b> <span class=id>F1</span></li><li><b>Weak hashing, hardcoded secrets and TLS verification off</b> <span class=id>F2</span></li><li><b>No export or erasure path</b> <span class=id>F3</span></li></ol></section><section><h2>Findings</h2><h3>Lawfulness and consent</h3><details class='row s-fail'><summary><span class='pill fail'>Fails</span><span class='sev high'>high</span><b>Health data collected without explicit consent</b> <span class=id>F1</span></summary><div class=body><p class=meta>Sch. II, Sch. III · effort M</p><h4>What is wrong</h4><p>The user model stores health fields and signup has a pre-ticked marketing box; no consent is recorded.</p><h4>Where</h4><ul class=mono><li>models.py</li><li>templates/signup.html</li></ul><h4>How to fix</h4><ul><li>Capture explicit consent per purpose with a versioned record</li><li>Remove the pre-ticked box</li></ul><h4>What the law says</h4><p>Special categories need a Schedule II condition; consent must be demonstrable (Sch. III).</p></div></details><h3>Security</h3><details class='row s-fail'><summary><span class='pill fail'>Fails</span><span class='sev high'>high</span><b>Weak hashing, hardcoded secrets and TLS verification off</b> <span class=id>F2</span></summary><div class=body><p class=meta>s.10 · effort M</p><h4>What is wrong</h4><p>Passwords use MD5, API keys are in config, and certificate checks are disabled.</p><h4>Where</h4><ul class=mono><li>app.py</li><li>config.py</li></ul><h4>How to fix</h4><ul><li>Use argon2id or bcrypt</li><li>Move secrets to a secret manager</li><li>Enable certificate verification</li></ul><h4>What the law says</h4><p>Controllers must secure personal data with appropriate measures (s.10).</p></div></details><details class='row s-pass'><summary><span class='pill pass'>Meets</span><span class='sev low'>low</span><b>Access control checks present on admin routes</b> <span class=id>F5</span></summary><div class=body><p class=meta>s.10</p><h4>What is wrong</h4><p>Admin routes check roles before returning data.</p><h4>Where</h4><ul class=mono><li>app.py</li></ul></div></details><h3>Rights</h3><details class='row s-fail'><summary><span class='pill fail'>Fails</span><span class='sev high'>high</span><b>No export or erasure path</b> <span class=id>F3</span></summary><div class=body><p class=meta>ss.13, 16, 17 · effort L</p><h4>What is wrong</h4><p>There is no way for a person to get or delete their data, and no request tracking.</p><h4>Where</h4><ul class=mono><li>(project-wide)</li></ul><h4>How to fix</h4><ul><li>Add export and erasure endpoints</li><li>Track requests against the one-month window</li></ul><h4>What the law says</h4><p>As amended, requests are answered within one month and are free.</p></div></details><h3>Cross-border</h3><details class='row s-partial'><summary><span class='pill partial'>Partly meets</span><span class='sev medium'>medium</span><b>Third-party services abroad not disclosed</b> <span class=id>F4</span></summary><div class=body><p class=meta>s.26 · effort M</p><h4>What is wrong</h4><p>Analytics and email vendors outside Sri Lanka are used with no recorded mechanism.</p><h4>Where</h4><ul class=mono><li>mailer.py</li><li>templates/signup.html</li></ul><h4>How to fix</h4><ul><li>Record a transfer mechanism per vendor</li><li>Disclose in the privacy notice</li></ul><h4>What the law says</h4><p>Section 26 as replaced in 2025 allows transfers only on listed conditions.</p></div></details></section><section><h2>Personal data inventory</h2><div class=scroll><table><thead><tr><th>Data<th>Where<th>Category<th>Purpose<th>Shared with</thead><tr><td>Name, email, phone</td><td>models.py</td><td>contact</td><td>account</td><td>mail provider</td></tr><tr><td>Health notes</td><td>models.py</td><td>special</td><td>service</td><td>none</td></tr></table></div></section><section><h2>Cannot verify from code</h2><ul><li>DPO appointment</li><li>Processor contracts</li><li>Hosting region</li></ul></section><section><h2>Amended-law notes</h2><ul><li>One-month DSR window; requests are free</li><li>Section 26 replaced; no adequacy list</li></ul></section><section><h2>Next steps</h2><ul><li>Run pdpa-remediate for F1-F3</li><li>Run pdpa-docs for the notice and DSR procedure</li></ul></section><section><h2>Coverage</h2><p>files scanned: 6; not read: infrastructure, contracts</p></section><footer>Engineering aid, not legal advice. The score counts checks that code review could assess; it does not say the project is or is not compliant. Commencement of provisions and Authority rules must be confirmed.</footer></main></body></html>
+:root{color-scheme:light dark;--paper:#F4F7F8;--ink:#142A33;--muted:#52666E;--rule:#CBD6DA;--accent:#1D4E89;
+--fail:#B3261E;--partial:#8F5A00;--pass:#1F6B45;--review:#3A4FA3;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media(prefers-color-scheme:dark){:root{--paper:#0F1C22;--ink:#E6EEF0;--muted:#9DB0B7;--rule:#2A3B43;--accent:#8DB6F0;
+--fail:#FF8F85;--partial:#E5B454;--pass:#6FD39A;--review:#A5B4F5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)}
+main{max-width:58rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;margin:0}
+h1{font-size:1rem;font-family:var(--sans);font-weight:600;color:var(--muted)}
+.project{font:600 2rem/1.15 var(--serif);margin:.15rem 0 1rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.5rem 2rem;margin:0;font-size:.875rem}
+.facts dt{color:var(--muted)}.facts dd{margin:0}
+section{margin-top:2.75rem}
+h2{font-size:1.5rem;margin-bottom:.75rem}
+h3{font-size:1.1rem;margin:2rem 0 .5rem}h3 .n{font:400 .875rem var(--sans);color:var(--muted);margin-left:.4rem}
+.verdict{margin-top:2rem;border-top:3px solid var(--ink);padding-top:1.25rem}
+.verdict h2{font-size:clamp(2rem,6vw,3.25rem);margin-bottom:.6rem}
+.lede{max-width:44rem;font-size:1.0625rem;margin:0 0 1.25rem}
+.strip{display:flex;height:.875rem;gap:2px;transform-origin:left;animation:grow .7s ease-out both}
+.strip i{display:block;min-width:.5rem}
+.strip .fail{background:var(--fail)}.strip .partial{background:var(--partial)}
+.strip .pass{background:var(--pass)}.strip .review{background:var(--review)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;list-style:none;margin:.6rem 0 0;padding:0;font-size:.875rem;font-weight:600}
+.legend .fail{color:var(--fail)}.legend .partial{color:var(--partial)}.legend .pass{color:var(--pass)}.legend .review{color:var(--review)}
+.score{margin:.6rem 0 0;font-size:.875rem;color:var(--muted)}
+.first{margin:0;padding-left:1.4rem;max-width:44rem}.first li{padding:.15rem 0 .15rem .25rem}
+a{color:var(--accent)}a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.5rem}
+.filters button{font:inherit;font-size:.875rem;padding:.3rem .8rem;border:1px solid var(--rule);background:transparent;color:var(--ink);border-radius:2px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ledger{border-top:1px solid var(--rule)}
+.item{border-bottom:1px solid var(--rule);padding-left:1.25rem;box-shadow:inset 3px 0 0 var(--muted)}
+.item.fail{box-shadow:inset 8px 0 0 var(--fail)}.item.partial{box-shadow:inset 5px 0 0 var(--partial)}
+.item.pass{box-shadow:inset 2px 0 0 var(--pass)}.item.review{box-shadow:inset 4px 0 0 var(--review)}
+.item[hidden]{display:none}
+summary{display:grid;grid-template-columns:7.5rem 1fr auto;gap:.25rem 1rem;align-items:baseline;padding:.8rem 0;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.st{font-weight:700;font-size:.875rem}
+.fail>summary .st{color:var(--fail)}.partial>summary .st{color:var(--partial)}.pass>summary .st{color:var(--pass)}.review>summary .st{color:var(--review)}
+.ttl{font-weight:600}
+.side{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 .9rem;font-size:.8125rem;color:var(--muted)}.fid{font-family:var(--mono)}
+.detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2.5rem;padding:.25rem 0 1.1rem 8.75rem}
+.detail:empty{display:none}
+h4{font:700 .875rem var(--sans);margin:.9rem 0 .25rem}
+.detail p,.detail ul{margin:0;max-width:34rem}.detail ul{padding-left:1.1rem}
+.paths{font-family:var(--mono);font-size:.8125rem;word-break:break-all}
+.item[open]>summary .ttl{text-decoration:underline;text-underline-offset:3px}
+.plain{padding-left:1.1rem;margin:0}.note{color:var(--muted);margin:0 0 .5rem}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.875rem}
+th{text-align:left;font-weight:700;border-bottom:2px solid var(--ink)}
+th,td{padding:.45rem .75rem .45rem 0;vertical-align:top}td{border-bottom:1px solid var(--rule)}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule);color:var(--muted);font-size:.8125rem;max-width:44rem}
+@media(max-width:44rem){
+ summary{grid-template-columns:1fr}.side{justify-content:flex-start}
+ .detail{grid-template-columns:1fr;padding-left:0}
+}
+@media(prefers-reduced-motion:reduce){.strip{animation:none}}
+@media print{body{background:#fff;color:#000}.filters{display:none}.item{break-inside:avoid}}
+</style></head><body><main><header><h1>PDPA audit</h1><p class=project>Vulnerable App (fictional example)</p><dl class=facts><div><dt>Date</dt><dd>2026-12-08</dd></div><div><dt>Scope</dt><dd>examples/vulnerable-app</dd></div><div><dt>Role</dt><dd>controller</dd></div><div><dt>Law</dt><dd>Personal Data Protection Act No. 9 of 2022, as amended by Act No. 22 of 2025</dd></div></dl></header><section class=verdict aria-labelledby=v><h2 id=v>Not aligned yet</h2><p class=lede>Seeded demo project: personal and health data are handled with weak security, no consent record and no data subject rights.</p><div class=strip role=img aria-label='3 fail, 1 partly meet, 1 meet'><i class=fail style='flex:3'></i><i class=partial style='flex:1'></i><i class=pass style='flex:1'></i></div><ul class=legend><li class=fail>3 fail</li><li class=partial>1 partly meet</li><li class=pass>1 meet</li></ul><p class=score>Score 30%. Items that meet count in full, items that partly meet count half.</p></section><section><h2>Fix these first</h2><ol class=first><li><a href='#f-F1'>Health data collected without explicit consent</a></li><li><a href='#f-F2'>Weak hashing, hardcoded secrets and TLS verification off</a></li><li><a href='#f-F3'>No export or erasure path</a></li></ol></section><section id=findings><h2>Findings</h2><div class=filters id=filters></div><h3>Lawfulness and consent <span class=n>1</span></h3><div class=ledger><details class='item fail' id='f-F1' data-status='fail'><summary><span class=st>Fails</span><span class=ttl>Health data collected without explicit consent</span><span class=side><span>high severity</span><span>Sch. II, Sch. III</span><span>M effort</span><span class=fid>F1</span></span></summary><div class=detail><div><h4>What is wrong</h4><p>The user model stores health fields and signup has a pre-ticked marketing box; no consent is recorded.</p><h4>Where</h4><ul class=paths><li>models.py</li><li>templates/signup.html</li></ul></div><div><h4>How to fix</h4><ul><li>Capture explicit consent per purpose with a versioned record</li><li>Remove the pre-ticked box</li></ul><h4>What the law says</h4><p>Special categories need a Schedule II condition; consent must be demonstrable (Sch. III).</p></div></div></details></div><h3>Security <span class=n>2</span></h3><div class=ledger><details class='item fail' id='f-F2' data-status='fail'><summary><span class=st>Fails</span><span class=ttl>Weak hashing, hardcoded secrets and TLS verification off</span><span class=side><span>high severity</span><span>s.10</span><span>M effort</span><span class=fid>F2</span></span></summary><div class=detail><div><h4>What is wrong</h4><p>Passwords use MD5, API keys are in config, and certificate checks are disabled.</p><h4>Where</h4><ul class=paths><li>app.py</li><li>config.py</li></ul></div><div><h4>How to fix</h4><ul><li>Use argon2id or bcrypt</li><li>Move secrets to a secret manager</li><li>Enable certificate verification</li></ul><h4>What the law says</h4><p>Controllers must secure personal data with appropriate measures (s.10).</p></div></div></details><details class='item pass' id='f-F5' data-status='pass'><summary><span class=st>Meets</span><span class=ttl>Access control checks present on admin routes</span><span class=side><span>low severity</span><span>s.10</span><span class=fid>F5</span></span></summary><div class=detail><div><h4>What is wrong</h4><p>Admin routes check roles before returning data.</p><h4>Where</h4><ul class=paths><li>app.py</li></ul></div><div></div></div></details></div><h3>Rights <span class=n>1</span></h3><div class=ledger><details class='item fail' id='f-F3' data-status='fail'><summary><span class=st>Fails</span><span class=ttl>No export or erasure path</span><span class=side><span>high severity</span><span>ss.13, 16, 17</span><span>L effort</span><span class=fid>F3</span></span></summary><div class=detail><div><h4>What is wrong</h4><p>There is no way for a person to get or delete their data, and no request tracking.</p><h4>Where</h4><ul class=paths><li>(project-wide)</li></ul></div><div><h4>How to fix</h4><ul><li>Add export and erasure endpoints</li><li>Track requests against the one-month window</li></ul><h4>What the law says</h4><p>As amended, requests are answered within one month and are free.</p></div></div></details></div><h3>Cross-border <span class=n>1</span></h3><div class=ledger><details class='item partial' id='f-F4' data-status='partial'><summary><span class=st>Partly meets</span><span class=ttl>Third-party services abroad not disclosed</span><span class=side><span>medium severity</span><span>s.26</span><span>M effort</span><span class=fid>F4</span></span></summary><div class=detail><div><h4>What is wrong</h4><p>Analytics and email vendors outside Sri Lanka are used with no recorded mechanism.</p><h4>Where</h4><ul class=paths><li>mailer.py</li><li>templates/signup.html</li></ul></div><div><h4>How to fix</h4><ul><li>Record a transfer mechanism per vendor</li><li>Disclose in the privacy notice</li></ul><h4>What the law says</h4><p>Section 26 as replaced in 2025 allows transfers only on listed conditions.</p></div></div></details></div></section><section><h2>Personal data inventory</h2><div class=scroll><table><thead><tr><th>Data<th>Where<th>Category<th>Purpose<th>Shared with</thead><tr><td>Name, email, phone</td><td>models.py</td><td>contact</td><td>account</td><td>mail provider</td></tr><tr><td>Health notes</td><td>models.py</td><td>special</td><td>service</td><td>none</td></tr></table></div></section><section><h2>Cannot verify from code</h2><ul><li>DPO appointment</li><li>Processor contracts</li><li>Hosting region</li></ul></section><section><h2>What the 2025 amendment changes</h2><ul><li>One-month DSR window; requests are free</li><li>Section 26 replaced; no adequacy list</li></ul></section><section><h2>Next steps</h2><ul><li>Run pdpa-remediate for F1-F3</li><li>Run pdpa-docs for the notice and DSR procedure</li></ul></section><section><h2>Coverage</h2><p>files scanned: 6; not read: infrastructure, contracts</p></section><footer>Engineering aid, not legal advice. The score counts checks that code review could assess; it does not say the project is or is not compliant. Commencement of provisions and Authority rules must be confirmed.</footer><script>
+(function(){
+var box=document.getElementById('filters'),items=[].slice.call(document.querySelectorAll('.item'));
+if(box&&items.length){
+ var kinds=[['all','All'],['fail','Fails'],['partial','Partly meets'],['pass','Meets'],['review','Needs review']];
+ kinds.forEach(function(k){
+  var n=k[0]=='all'?items.length:items.filter(function(i){return i.dataset.status==k[0]}).length;
+  if(!n)return;
+  var b=document.createElement('button');b.type='button';b.textContent=k[1]+' ('+n+')';
+  b.setAttribute('aria-pressed',k[0]=='all');b.dataset.k=k[0];box.appendChild(b);
+ });
+ box.addEventListener('click',function(ev){
+  var b=ev.target.closest('button');if(!b)return;
+  [].forEach.call(box.children,function(c){c.setAttribute('aria-pressed',c===b)});
+  items.forEach(function(i){i.hidden=!(b.dataset.k=='all'||i.dataset.status==b.dataset.k)});
+ });
+}
+window.addEventListener('beforeprint',function(){items.forEach(function(i){i.open=true})});
+if(location.hash){var t=document.querySelector(location.hash);if(t&&t.tagName=='DETAILS')t.open=true}
+window.addEventListener('hashchange',function(){var t=document.querySelector(location.hash);if(t&&t.tagName=='DETAILS')t.open=true});
+})();
+</script></main></body></html>
